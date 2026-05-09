@@ -92,6 +92,16 @@ async def sync(ctx):
 
 if __name__ == "__main__":
     if TOKEN == "YOUR_BOT_TOKEN_HERE" or not TOKEN:
-        print("Vui lòng điền DISCORD_TOKEN vào tệp .env")
-    else:
-        bot.run(TOKEN)
+        print("--- Cấu hình Discord Bot Token ---")
+        new_token = input("Vui lòng nhập DISCORD_TOKEN của bạn: ").strip()
+        if new_token:
+            # Lưu vào file .env
+            with open(".env", "w", encoding="utf-8") as f:
+                f.write(f"DISCORD_TOKEN={new_token}")
+            TOKEN = new_token
+            print("Đã lưu token vào tệp .env thành công!")
+        else:
+            print("Lỗi: Bạn chưa nhập token. Bot không thể khởi động.")
+            exit(1)
+    
+    bot.run(TOKEN)

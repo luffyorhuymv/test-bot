@@ -81,6 +81,43 @@ async def download(interaction: discord.Interaction, url: str):
     else:
         await interaction.followup.send(f"Không thể tải video. Lỗi: {file_path}")
 
+@bot.tree.command(name="status", description="Thay đổi trạng thái hoạt động của bot")
+@app_commands.describe(
+    status="Trạng thái hiển thị (Online, Idle, DND)",
+    activity_type="Loại hoạt động (Playing, Listening, Watching)",
+    text="Nội dung hoạt động"
+)
+@app_commands.choices(status=[
+    app_commands.Choice(name="Online", value="online"),
+    app_commands.Choice(name="Chờ (Idle)", value="idle"),
+    app_commands.Choice(name="Đừng làm phiền (DND)", value="dnd"),
+], activity_type=[
+    app_commands.Choice(name="Đang chơi (Playing)", value="playing"),
+    app_commands.Choice(name="Đang nghe (Listening)", value="listening"),
+    app_commands.Choice(name="Đang xem (Watching)", value="watching"),
+])
+async def status(interaction: discord.Interaction, status: str, activity_type: str, text: str):
+    if not interaction.user.guild_permissions.administrator:
+        await interaction.response.send_message("Bạn cần quyền Administrator để dùng lệnh này!", ephemeral=True)
+        return
+
+    # Xác định trạng thái
+    discord_status = discord.Status.online
+    if status == "idle": discord_status = discord.Status.idle
+    elif status == "dnd": discord_status = discord.Status.dnd
+
+    # Xác định loại hoạt động
+    act = None
+    if activity_type == "playing":
+        act = discord.Game(name=text)
+    elif activity_type == "listening":
+        act = discord.Activity(type=discord.ActivityType.listening, name=text)
+    elif activity_type == "watching":
+        act = discord.Activity(type=discord.ActivityType.watching, name=text)
+
+    await bot.change_presence(status=discord_status, activity=act)
+    await interaction.response.send_message(f"Đã cập nhật trạng thái thành: **{status}** - {activity_type} **{text}**")
+
 @bot.command()
 async def sync(ctx):
     """Sync slash commands manually."""

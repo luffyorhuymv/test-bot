@@ -1,0 +1,97 @@
+import os
+import discord
+from discord.ext import commands
+from discord import app_commands
+import yt_dlp
+import asyncio
+from dotenv import load_dotenv
+import re
+
+# Load environment variables
+load_dotenv()
+TOKEN = os.getenv('DISCORD_TOKEN')
+
+# Bot setup
+intents = discord.Intents.default()
+intents.message_content = True
+bot = commands.Bot(command_prefix="!", intents=intents)
+
+# Ensure downloads directory exists
+DOWNLOAD_DIR = "downloads"
+if not os.path.exists(DOWNLOAD_DIR):
+    os.makedirs(DOWNLOAD_DIR)
+
+async def download_video(url):
+    """Downloads a video using yt-dlp and returns the file path."""
+    ydl_opts = {
+        'format': 'best[ext=mp4]/best',
+        'outtmpl': f'{DOWNLOAD_DIR}/%(id)s.%(ext)s',
+        'max_filesize': 25 * 1024 * 1024,  # Limit to 25MB for Discord upload (non-nitro)
+        'quiet': True,
+        'no_warnings': True,
+    }
+    
+    def extract_info():
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            return ydl.extract_info(url, download=True)
+
+    # Run blocking yt-dlp in a thread
+    loop = asyncio.get_event_loop()
+    try:
+        info = await loop.run_in_executor(None, extract_info)
+        return ydl.prepare_filename(info)
+    except Exception as e:
+        print(f"Error downloading: {e}")
+        return str(e)
+
+@bot.event
+async def on_ready():
+    print(f'Logged in as {bot.user} (ID: {bot.user.id})')
+    print('------')
+    try:
+        synced = await bot.tree.sync()
+        print(f"Synced {len(synced)} command(s)")
+    except Exception as e:
+        print(e)
+
+@bot.tree.command(name="download", description="Tải video từ mạng xã hội (TikTok, YouTube, Facebook...)")
+@app_commands.describe(url="Đường dẫn video cần tải")
+async def download(interaction: discord.Interaction, url: str):
+    await interaction.response.defer()
+    
+    # Basic URL validation
+    if not re.match(r'https?://', url):
+        await interaction.followup.send("Vui lòng cung cấp một đường dẫn hợp lệ!")
+        return
+
+    await interaction.followup.send(f"Đang xử lý video từ: {url}...")
+    
+    file_path = await download_video(url)
+    
+    if os.path.exists(file_path):
+        try:
+            file = discord.File(file_path)
+            await interaction.followup.send(content="Đây là video của bạn:", file=file)
+            # Cleanup
+            os.remove(file_path)
+        except Exception as e:
+            await interaction.followup.send(f"Có lỗi khi gửi file: {e}")
+            if os.path.exists(file_path):
+                os.remove(file_path)
+    else:
+        await interaction.followup.send(f"Không thể tải video. Lỗi: {file_path}")
+
+@bot.command()
+async def sync(ctx):
+    """Sync slash commands manually."""
+    if ctx.author.guild_permissions.administrator:
+        synced = await bot.tree.sync()
+        await ctx.send(f"Đã đồng bộ {len(synced)} lệnh slash.")
+    else:
+        await ctx.send("Bạn không có quyền sử dụng lệnh này.")
+
+if __name__ == "__main__":
+    if TOKEN == "YOUR_BOT_TOKEN_HERE" or not TOKEN:
+        print("Vui lòng điền DISCORD_TOKEN vào tệp .env")
+    else:
+        bot.run(TOKEN)

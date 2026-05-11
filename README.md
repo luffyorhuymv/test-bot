@@ -35,7 +35,44 @@ Bot Discord hỗ trợ tải video từ các nền tảng mạng xã hội như 
 4. Dùng lệnh prefix `!sync` để đồng bộ lại các lệnh slash nếu cần.
 
 ## 📦 Triển khai VPS (24/7)
-Xem chi tiết hướng dẫn cài đặt FFmpeg và chạy bot bằng PM2 trong mã nguồn để bot hoạt động ổn định 24/7.
+
+Để bot chạy liên tục trên VPS (Ubuntu/Linux), bạn nên sử dụng **PM2** hoặc **Systemd**.
+
+### 1. Cài đặt các công cụ cần thiết (Ubuntu)
+```bash
+sudo apt update && sudo apt install ffmpeg python3-pip -y
+pip install -r requirements.txt
+```
+
+### 2. Chạy bot bằng PM2 (Khuyên dùng)
+PM2 giúp bot tự khởi động lại nếu bị crash hoặc khi VPS khởi động lại.
+
+- **Cài đặt PM2**:
+  ```bash
+  sudo apt install nodejs npm -y
+  sudo npm install pm2 -g
+  ```
+
+- **Chạy bot**:
+  ```bash
+  pm2 start main.py --name "discord-bot" --interpreter python3
+  ```
+
+- **Tự động chạy khi VPS reboot**:
+  ```bash
+  pm2 save
+  pm2 startup
+  ```
+  *(Sau khi chạy lệnh startup, hãy copy và chạy lệnh mà terminal hiển thị để hoàn tất).*
+
+### 3. Chạy bot bằng Screen (Đơn giản)
+Nếu không muốn cài PM2:
+```bash
+screen -S bot
+python3 main.py
+# Nhấn Ctrl + A + D để thoát ra mà bot vẫn chạy.
+# Để quay lại: screen -r bot
+```
 
 ---
-**Link Repository**: [https://github.com/ghicv843-cmd/test-discord.git](https://github.com/ghicv843-cmd/test-discord.git)
+**Link Repository**: [https://github.com/luffyorhuymv/test-bot.git](https://github.com/luffyorhuymv/test-bot.git)
